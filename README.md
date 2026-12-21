@@ -1,0 +1,38 @@
+# UTG Grid
+
+Turn a sequence of ultrasonic thickness readings in millimetres into a row-labelled CSV. The app runs locally with no server, signup, storage or network requests.
+
+## Start
+
+Download the repository using **Code → Download ZIP**, extract it and open **index.html** in your browser. Choose **Try example** for a fictional 4 × 3 set. The preview highlights every occurrence of the minimum value in amber.
+
+1. Set the intended number of columns and rows.
+2. Paste readings in scan order. The grid fills left to right, then down. Line breaks continue the sequence. They do not start a new grid row.
+3. Compare the positions and the recorded count with the source. Download the CSV before closing or reloading.
+
+## Input rules
+
+Use a decimal point and up to six digits on either side of it. Commas and tabs are column separators. Empty comma or tab fields and standalone dashes reserve a position. Repeated spaces count as a single separator. Use a dash to represent each missing reading. Use plain numeric cells without headings or units.
+
+For example, with three columns, entering `5.00, ,4.9` followed by `5.1 5.2 5.0` produces:
+
+| Row | C1 | C2 | C3 |
+| --- | --- | --- | --- |
+| R1 | 5.00 | | 4.9 |
+| R2 | 5.1 | 5.2 | 5.0 |
+
+Unfilled trailing cells stay blank. Invalid entries and overflow block export. The CSV preserves typed precision. Spreadsheet software may change how numbers are displayed. Reloading discards all inputs.
+
+This tool only arranges readings. It does not determine acceptance, compliance or fitness for service.
+
+## Development
+
+The application is self-contained. Run `node --test test.cjs` with Node 20+ for parsing, grid, validation and CSV regression checks. The tests use a small simulated document. For a browser check, load the example, verify 11 of 12 readings and confirm that R2/C3 is blank in the downloaded CSV.
+
+## Contributing
+
+Please include a small reproducible example and run the tests before opening a pull request. Use fictional inputs in issues and tests.
+
+## License
+
+[MIT](LICENSE)
