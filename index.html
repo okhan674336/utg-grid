@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTG Grid | Thickness readings</title>
+<style>
+:root{--bg:#eff4f4;--card:white;--line:#d4e0e0;--ink:#102f39;--muted:#506670;--accent:#007269;--contrast:white;--err:#9b3020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1160px,94%);margin:30px auto}
+header,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;letter-spacing:-1px}
+svg{width:40px;height:40px}
+small,label,.tag,footer{color:var(--muted);font-size:14px}
+.tag{font:600 12px monospace;letter-spacing:1px}
+h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.045em;line-height:1.1;margin:38px 0 12px}
+p{color:var(--muted);margin:0 0 22px}
+.workspace{display:grid;grid-template-columns:minmax(310px,36%) minmax(0,1fr);gap:20px}
+section{background:var(--card);padding:22px;border:1px solid var(--line);border-radius:18px;min-width:0}
+h2{font-size:18px;letter-spacing:-.4px;margin:0}
+label{display:block;font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+textarea,input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--bg)}
+textarea,input{display:block;width:100%;margin:6px 0 10px;color:var(--ink);font-size:16px}
+textarea{resize:vertical;line-height:1.55;min-height:210px}
+button{font-size:14px;font-weight:650;cursor:pointer;padding:10px 15px}
+button:hover:enabled{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--accent);color:var(--contrast);border-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#status{display:block;margin:15px 0;font-weight:600;font-size:14px}
+.error{color:var(--err)}
+footer{margin:20px 0}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}main{margin-top:16px}section{padding:16px}h1{margin-top:24px}textarea{min-height:135px}}
+.metrics{display:flex;gap:22px;flex-wrap:wrap;border-block:1px solid var(--line);padding:16px 0;margin-top:18px}
+strong{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+#preview{overflow:auto;max-height:440px}
+table{border-spacing:3px;width:100%;text-align:center;font:15px monospace}
+td,th{border-radius:5px;padding:9px;white-space:nowrap}
+td{background:#e0f2ef}
+th{position:sticky;top:0;background:var(--bg);font-size:12px;color:var(--muted);z-index:1}
+tbody th{left:0;z-index:0}
+.minimum{background:#ffdfa1;color:#523507;font-weight:bold}
+.missing{background:#f6f6f6;color:#63737b;border:1px dashed #aab7ba}
+textarea{font-family:monospace}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#007269"/><path d="M5 21h7l3-10 6 19 4-13 3 4h7" stroke="white" stroke-width="2.5" fill="none"/></svg>UTG Grid</div><span class="tag">OFFLINE • MM</span></header>
+<h1>Map your readings</h1>
+<p>Paste thickness values in scan order. Check the grid before exporting.</p>
+<div class="workspace">
+<section>
+<div class="row"><h2>Measurements</h2><button id="demo">Try example</button></div>
+<div class="fields">
+<label>Columns<input id="cols" type="number" min="1" max="64" value="8"></label>
+<label>Rows<input id="rows" type="number" min="1" max="500" value="13"></label>
+</div>
+<label>Thickness (mm)<textarea id="data" spellcheck="false" placeholder="5.0  5.2  4.9  5.1"></textarea></label>
+<small>Separate values with spaces, tabs or commas. Use a dash (-) for a missing reading. Each line continues the sequence.</small>
+</section>
+<section>
+<div class="row"><h2>Grid preview</h2><button class="primary" id="save" disabled>Download CSV</button></div>
+<div class="metrics">
+<small>Recorded<strong id="count"></strong></small>
+<small>Lowest (mm)<strong id="low"></strong></small>
+<small>Highest (mm)<strong id="high"></strong></small>
+</div>
+<output id="status" aria-live="polite"></output>
+<div id="preview" tabindex="0" aria-label="Grid in millimetres"></div>
+</section>
+</div>
+<footer>Amber marks the lowest recorded value. It does not indicate acceptance or rejection. Data clears on reload.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+function parseReadings(raw, capacity) {
+  // An empty field in a spreadsheet must never shift the following readings.
+  const slots = [];
+  const lines = raw.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
+  if (!raw.trim()) return slots;
+  for (const line of lines) {
+    if (!line.trim() && !line.includes('\t')) throw Error('Use a dash for an empty line.');
+    for (const field of line.split(/[,\t]/)) {
+      for (const value of field.trim().split(/\s+/)) {
+        if (slots.length >= capacity) throw Error('Too many entries. Increase the grid size.');
+        if (value === '-' || value === '') slots.push('');
+        else if (/^\d{1,6}(\.\d{1,6})?$/.test(value)) slots.push(value);
+        else throw Error('Check entry ' + (slots.length + 1) + '. Use a decimal point for fractions.');
+      }
+    }
+  }
+  return slots;
+}
+
+function makeGrid(raw, cols, rows) {
+  if (!Number.isInteger(cols) || cols < 1 || cols > 64 ||
+      !Number.isInteger(rows) || rows < 1 || rows > 500) {
+    throw Error('Choose 1–64 columns and 1–500 rows.');
+  }
+  const slots = parseReadings(raw, cols * rows);
+  const values = slots.filter(Boolean).map(Number);
+  const data = [['Row', ...Array.from({length:cols}, (_,i) => 'C' + (i+1))]];
+  for (let r = 0; r < rows; r++) {
+    const row = ['R' + (r+1)];
+    for (let c = 0; c < cols; c++) row.push(slots[r*cols+c] || '');
+    data.push(row);
+  }
+  return {data, count:values.length, min:Math.min(...values), max:Math.max(...values)};
+}
+
+function render() {
+  $('preview').replaceChildren();
+  $('save').disabled = true;
+  $('save').onclick = null;
+  $('status').className = '';
+  for (const id of ['low','high','count']) $(id).textContent = '—';
+  try {
+    const cols = Number($('cols').value), rows = Number($('rows').value);
+    const grid = makeGrid($('data').value, cols, rows);
+    const missing = rows * cols - grid.count;
+    $('count').textContent = grid.count + ' / ' + (rows * cols);
+    $('status').textContent = missing ? missing + ' empty cells. CSV keeps them blank.' : 'All cells filled.';
+    if (grid.count) {
+      $('low').textContent = grid.min;
+      $('high').textContent = grid.max;
+      $('save').disabled = false;
+      $('save').onclick = () => download(grid.data.map(r => r.join(',')).join('\r\n'), 'utg-mm.csv');
+    }
+    const table = document.createElement('table');
+    const head = table.createTHead(), body = table.createTBody();
+    grid.data.forEach((row,r) => {
+      const tr = (r ? body : head).insertRow();
+      row.forEach((v,c) => {
+        const cell = document.createElement(r && c ? 'td' : 'th');
+        cell.textContent = v || '·';
+        if (!v) cell.className = 'missing';
+        else if (r && c && Number(v) === grid.min) cell.className = 'minimum';
+        tr.append(cell);
+      });
+    });
+    $('preview').append(table);
+  } catch (e) {
+    $('status').className = 'error';
+    $('status').textContent = e.message;
+  }
+}
+
+function download(text, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], {type:'text/csv;charset=utf-8'}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+$('demo').onclick = () => {
+  if ($('data').value.trim() && !confirm('Replace current readings with sample data?')) return;
+  $('cols').value = 4;
+  $('rows').value = 3;
+  $('data').value = '5.0 5.2 4.9 5.1\n4.8 5.0 - 5.2\n5.1 4.9 5.2 5.0';
+  render();
+};
+document.addEventListener('input', render);
+render();
+</script>
+</html>
