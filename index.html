@@ -21,8 +21,9 @@ section{background:var(--card);padding:22px;border:1px solid var(--line);border-
 h2{font-size:18px;letter-spacing:-.4px;margin:0}
 label{display:block;font-weight:600}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
-textarea,input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--bg)}
-textarea,input{display:block;width:100%;margin:6px 0 10px;color:var(--ink);font-size:16px}
+textarea,input,button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--bg)}
+textarea,input,select{display:block;width:100%;margin:6px 0 10px;color:var(--ink);font-size:16px}
+#route{display:block;margin:0 0 18px;font:14px monospace;overflow-wrap:anywhere}
 textarea{resize:vertical;line-height:1.55;min-height:210px}
 button{font-size:14px;font-weight:650;cursor:pointer;padding:10px 15px}
 button:hover:enabled{border-color:var(--accent)}
@@ -56,6 +57,15 @@ textarea{font-family:monospace}
 <label>Columns<input id="cols" type="number" min="1" max="64" value="8"></label>
 <label>Rows<input id="rows" type="number" min="1" max="500" value="13"></label>
 </div>
+<label>Scan order
+<select id="order" aria-describedby="route">
+  <option value="rows">Across each row</option>
+  <option value="columns">Down each column</option>
+  <option value="snakeRows">Rows, alternating direction</option>
+  <option value="snakeColumns">Columns, alternating direction</option>
+</select>
+</label>
+<small id="route"></small>
 <label>Thickness (mm)<textarea id="data" spellcheck="false" placeholder="5.0  5.2  4.9  5.1"></textarea></label>
 <small>Separate values with spaces, tabs or commas. Use a dash (-) for a missing reading. Each line continues the sequence.</small>
 </section>
@@ -95,31 +105,47 @@ function parseReadings(raw, capacity) {
   return slots;
 }
 
-function makeGrid(raw, cols, rows) {
+function makeGrid(raw, cols, rows, order = 'rows') {
   if (!Number.isInteger(cols) || cols < 1 || cols > 64 ||
       !Number.isInteger(rows) || rows < 1 || rows > 500) {
     throw Error('Choose 1–64 columns and 1–500 rows.');
   }
+  if (!['rows','columns','snakeRows','snakeColumns'].includes(order)) {
+    throw Error('Select a scan order.');
+  }
+  const vertical = order === 'columns' || order === 'snakeColumns';
+  const alternate = order === 'snakeRows' || order === 'snakeColumns';
+  const length = vertical ? rows : cols;
   const slots = parseReadings(raw, cols * rows);
   const values = slots.filter(Boolean).map(Number);
   const data = [['Row', ...Array.from({length:cols}, (_,i) => 'C' + (i+1))]];
-  for (let r = 0; r < rows; r++) {
-    const row = ['R' + (r+1)];
-    for (let c = 0; c < cols; c++) row.push(slots[r*cols+c] || '');
-    data.push(row);
+  for (let r = 1; r <= rows; r++) {
+    data.push(['R' + r, ...Array(cols).fill('')]);
   }
-  return {data, count:values.length, min:Math.min(...values), max:Math.max(...values)};
+  // Reserve a position even when the reading is missing.
+  for (let i = 0; i < slots.length; i++) {
+    const line = Math.floor(i / length);
+    const offset = i % length;
+    const pos = alternate && line % 2 ? length - 1 - offset : offset;
+    const [r, c] = vertical ? [pos, line] : [line, pos];
+    data[r + 1][c + 1] = slots[i];
+  }
+  const route = (vertical ? '↓ Down' : '→ Across') +
+    (alternate ? ', reverse on each turn' : ', restart at the ' + (vertical ? 'top' : 'left'));
+  return {data, route, count:values.length, min:Math.min(...values), max:Math.max(...values)};
 }
 
 function render() {
   $('preview').replaceChildren();
+  $('route').textContent = '';
   $('save').disabled = true;
   $('save').onclick = null;
   $('status').className = '';
   for (const id of ['low','high','count']) $(id).textContent = '—';
   try {
     const cols = Number($('cols').value), rows = Number($('rows').value);
-    const grid = makeGrid($('data').value, cols, rows);
+    const grid = makeGrid($('data').value, cols, rows, $('order').value);
+    $('route').textContent = 'From R1/C1 • ' + grid.route;
     const missing = rows * cols - grid.count;
     $('count').textContent = grid.count + ' / ' + (rows * cols);
     $('status').textContent = missing ? missing + ' empty cells. CSV keeps them blank.' : 'All cells filled.';
@@ -159,6 +185,7 @@ $('demo').onclick = () => {
   if ($('data').value.trim() && !confirm('Replace current readings with sample data?')) return;
   $('cols').value = 4;
   $('rows').value = 3;
+  $('order').value = 'rows';
   $('data').value = '5.0 5.2 4.9 5.1\n4.8 5.0 - 5.2\n5.1 4.9 5.2 5.0';
   render();
 };
