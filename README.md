@@ -7,12 +7,25 @@ Turn a sequence of ultrasonic thickness readings in millimetres into a row-label
 Download the repository using **Code → Download ZIP**, extract it and open **index.html** in your browser. Choose **Try example** for a fictional 4 × 3 set. The preview highlights every occurrence of the minimum value in amber.
 
 1. Set the intended number of columns and rows.
-2. Paste readings in scan order. The grid fills left to right, then down. Line breaks continue the sequence. They do not start a new grid row.
+2. Select the scan order and paste readings. Line breaks continue the same sequence.
 3. Compare the positions and the recorded count with the source. Download the CSV before closing or reloading.
+
+## Scan order
+
+Start at the top left (R1/C1). Use the same order as the original scan. For example, six readings `1 2 3 4 5 6` in a three-column grid give these layouts.
+
+| Order | First row | Second row |
+| --- | --- | --- |
+| Across each row (default) | 1 2 3 | 4 5 6 |
+| Down each column | 1 3 5 | 2 4 6 |
+| Rows, alternating direction | 1 2 3 | 6 5 4 |
+| Columns, alternating direction | 1 4 5 | 2 3 6 |
+
+Changing the order remaps the preview and CSV without editing the original sequence. Missing readings occupy a position even on a return pass. If the spreadsheet is already arranged as the desired grid, use the default and set the column count to its width.
 
 ## Input rules
 
-Use a decimal point and up to six digits on either side of it. Commas and tabs are column separators. Empty comma or tab fields and standalone dashes reserve a position. Repeated spaces count as a single separator. Use a dash to represent each missing reading. Use plain numeric cells without headings or units.
+Use a decimal point and up to six digits on either side of it. Commas and tabs separate successive entries. Empty comma or tab fields and standalone dashes reserve a position. Repeated spaces count as a single separator. Use a dash to represent each missing reading. Use plain numeric cells without headings or units.
 
 For example, with three columns, entering `5.00, ,4.9` followed by `5.1 5.2 5.0` produces:
 
