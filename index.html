@@ -45,6 +45,24 @@ tbody th{left:0;z-index:0}
 .minimum{background:#ffdfa1;color:#523507;font-weight:bold}
 .missing{background:#f6f6f6;color:#63737b;border:1px dashed #aab7ba}
 textarea{font-family:monospace}
+@media print{
+  body{background:white;color:black}
+  main{width:100%;margin:0}
+  h1,main>p,.workspace>section:first-child,.row,button{display:none}
+  .workspace{display:block}
+  section{padding:0;border:0}
+  header{padding-bottom:6pt}
+  .metrics{margin:0;padding:6pt 0;border-top:0;justify-content:space-between}
+  strong{font-size:13pt}
+  #status,footer{margin:6pt 0;font-size:9pt}
+  #preview{overflow:visible;max-height:none}
+  table{border-collapse:collapse;font-size:9pt;line-height:1.2}
+  tr{break-inside:avoid}
+  td,th{position:static;border:0.5pt solid #87999d;padding:1.7pt 1pt;font-size:inherit}
+  table:has(th:nth-child(10)) :is(td,thead th:not(:first-child)){writing-mode:vertical-rl;padding:2pt 0}
+  table:has(th:nth-child(42)){font-size:7pt;line-height:1}
+  .minimum{print-color-adjust:exact;text-decoration:underline}
+}
 </style>
 <main>
 <header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#007269"/><path d="M5 21h7l3-10 6 19 4-13 3 4h7" stroke="white" stroke-width="2.5" fill="none"/></svg>UTG Grid</div><span class="tag">OFFLINE • MM</span></header>
