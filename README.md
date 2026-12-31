@@ -1,10 +1,14 @@
 # UTG Grid
 
-Turn a sequence of ultrasonic thickness readings in millimetres into a row-labelled CSV. The app runs locally with no server, signup, storage or network requests.
+Turn a sequence of ultrasonic thickness readings in millimetres into a row-labelled CSV. The app is a single page with no signup, and it doesn't store or send your readings.
+
+**[Open UTG Grid in your browser](https://okhan674336.github.io/utg-grid/)**
+
+![Example grid with 11 of 12 readings, the lowest one in amber](docs/screenshot.png)
 
 ## Start
 
-Download the repository using **Code → Download ZIP**, extract it and open **index.html** in your browser. Choose **Try example** for a fictional 4 × 3 set. The preview highlights every occurrence of the minimum value in amber.
+Open the link above. To work without a connection, use **Code → Download ZIP**, extract it and open **index.html** in your browser. Readings stay in your browser either way. Choose **Try example** for a fictional 4 × 3 set. The preview highlights every occurrence of the minimum value in amber.
 
 1. Set the intended number of columns and rows.
 2. Select the scan order and paste readings. Line breaks continue the same sequence.
@@ -44,7 +48,7 @@ The application is self-contained. Run `node --test test.cjs` with Node 20+ for 
 
 ## Contributing
 
-Please include a small reproducible example and run the tests before opening a pull request. Use fictional inputs in issues and tests.
+Inspectors and developers are both welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a problem or change the code. Use fictional readings in issues and tests.
 
 ## License
 
