@@ -29,7 +29,7 @@ Changing the order remaps the preview and CSV without editing the original seque
 
 ## Input rules
 
-Use a decimal point and up to six digits on either side of it. Commas and tabs separate successive entries. Empty comma or tab fields and standalone dashes reserve a position. Repeated spaces count as a single separator. Use a dash to represent each missing reading. Use plain numeric cells without headings or units.
+Use a decimal point and up to six digits on either side of it. Commas and tabs separate successive entries. Two whole numbers joined by one comma, such as `5,2`, could be a decimal or two readings, so the app shows an error and asks for `5.2` or `5 2`. Empty comma or tab fields and standalone dashes reserve a position. Repeated spaces count as a single separator. Use a dash to represent each missing reading. Use plain numeric cells without headings or units.
 
 For example, with three columns, entering `5.00, ,4.9` followed by `5.1 5.2 5.0` produces:
 

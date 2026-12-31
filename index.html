@@ -67,7 +67,7 @@ textarea{font-family:monospace}
 </label>
 <small id="route"></small>
 <label>Thickness (mm)<textarea id="data" spellcheck="false" placeholder="5.0  5.2  4.9  5.1"></textarea></label>
-<small>Separate values with spaces, tabs or commas. Use a dash (-) for a missing reading. Each line continues the sequence.</small>
+<small>Separate values with spaces, tabs or commas. Use a point for decimals (5.2, not 5,2). Use a dash (-) for a missing reading. Each line continues the sequence.</small>
 </section>
 <section>
 <div class="row"><h2>Grid preview</h2><button class="primary" id="save" disabled>Download CSV</button></div>
@@ -93,6 +93,12 @@ function parseReadings(raw, capacity) {
   if (!raw.trim()) return slots;
   for (const line of lines) {
     if (!line.trim() && !line.includes('\t')) throw Error('Use a dash for an empty line.');
+    // "5,2" can be one decimal reading or two whole ones, so ask instead of guessing.
+    const unclear = line.split(/\s+/).find(text => /^\d+,\d+$/.test(text));
+    if (unclear) {
+      throw Error('"' + unclear + '" is unclear. Write ' + unclear.replace(',', '.') +
+        ' for one reading, or ' + unclear.replace(',', ' ') + ' for two.');
+    }
     for (const field of line.split(/[,\t]/)) {
       for (const value of field.trim().split(/\s+/)) {
         if (slots.length >= capacity) throw Error('Too many entries. Increase the grid size.');
