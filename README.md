@@ -12,7 +12,8 @@ Open the link above. To work without a connection, use **Code → Download ZIP**
 
 1. Set the intended number of columns and rows.
 2. Select the scan order and paste readings. Line breaks continue the same sequence.
-3. Compare the positions and the recorded count with the source. Download the CSV before closing or reloading.
+3. To see every reading at or below a thickness, type it in **Highlight at or below (mm)**. Those cells get a blue frame, and the number of them is shown above the grid. This never changes the CSV.
+4. Compare the positions and the recorded count with the source. Download the CSV before closing or reloading.
 
 ## Scan order
 

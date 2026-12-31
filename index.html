@@ -23,6 +23,7 @@ label{display:block;font-weight:600}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
 textarea,input,button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--bg)}
 textarea,input,select{display:block;width:100%;margin:6px 0 10px;color:var(--ink);font-size:16px}
+.limit{margin-top:18px}
 #route{display:block;margin:0 0 18px;font:14px monospace;overflow-wrap:anywhere}
 textarea{resize:vertical;line-height:1.55;min-height:210px}
 button{font-size:14px;font-weight:650;cursor:pointer;padding:10px 15px}
@@ -43,6 +44,8 @@ td{background:#e0f2ef}
 th{position:sticky;top:0;background:var(--bg);font-size:12px;color:var(--muted);z-index:1}
 tbody th{left:0;z-index:0}
 .minimum{background:#ffdfa1;color:#523507;font-weight:bold}
+.marked{background:#d3e3ff;color:#12316b;box-shadow:inset 0 0 0 2px #2f62c4}
+.minimum.marked{background:#ffdfa1;color:#523507}
 .missing{background:#f6f6f6;color:#63737b;border:1px dashed #aab7ba}
 textarea{font-family:monospace}
 </style>
@@ -68,6 +71,7 @@ textarea{font-family:monospace}
 <small id="route"></small>
 <label>Thickness (mm)<textarea id="data" spellcheck="false" placeholder="5.0  5.2  4.9  5.1"></textarea></label>
 <small>Separate values with spaces, tabs or commas. Use a point for decimals (5.2, not 5,2). Use a dash (-) for a missing reading. Each line continues the sequence.</small>
+<label class="limit">Highlight at or below (mm), optional<input id="limit" inputmode="decimal" autocomplete="off" placeholder="4.9"></label>
 </section>
 <section>
 <div class="row"><h2>Grid preview</h2><button class="primary" id="save" disabled>Download CSV</button></div>
@@ -75,12 +79,13 @@ textarea{font-family:monospace}
 <small>Recorded<strong id="count"></strong></small>
 <small>Lowest (mm)<strong id="low"></strong></small>
 <small>Highest (mm)<strong id="high"></strong></small>
+<small id="marked" hidden><span id="markedLabel"></span><strong id="markedCount"></strong></small>
 </div>
 <output id="status" aria-live="polite"></output>
 <div id="preview" tabindex="0" aria-label="Grid in millimetres"></div>
 </section>
 </div>
-<footer>Amber marks the lowest recorded value. It does not indicate acceptance or rejection. Data clears on reload.</footer>
+<footer>Amber marks the lowest recorded value. A blue frame marks readings at or below the value you choose. Neither indicates acceptance or rejection. Data clears on reload.</footer>
 </main>
 <script>
 'use strict';
@@ -141,16 +146,28 @@ function makeGrid(raw, cols, rows, order = 'rows') {
   return {data, route, count:values.length, min:Math.min(...values), max:Math.max(...values)};
 }
 
+// Returns null when nothing should be highlighted.
+function parseLimit(raw) {
+  const text = raw.trim();
+  if (!text) return null;
+  if (!/^\d{1,6}(\.\d{1,6})?$/.test(text)) {
+    throw Error('Check the highlight value. Use a number such as 4.9, or leave it empty.');
+  }
+  return Number(text);
+}
+
 function render() {
   $('preview').replaceChildren();
   $('route').textContent = '';
   $('save').disabled = true;
   $('save').onclick = null;
   $('status').className = '';
+  $('marked').hidden = true;
   for (const id of ['low','high','count']) $(id).textContent = '—';
   try {
     const cols = Number($('cols').value), rows = Number($('rows').value);
     const grid = makeGrid($('data').value, cols, rows, $('order').value);
+    const limit = parseLimit($('limit').value);
     $('route').textContent = 'From R1/C1 • ' + grid.route;
     const missing = rows * cols - grid.count;
     $('count').textContent = grid.count + ' / ' + (rows * cols);
@@ -161,6 +178,7 @@ function render() {
       $('save').disabled = false;
       $('save').onclick = () => download(grid.data.map(r => r.join(',')).join('\r\n'), 'utg-mm.csv');
     }
+    let marked = 0;
     const table = document.createElement('table');
     const head = table.createTHead(), body = table.createTBody();
     grid.data.forEach((row,r) => {
@@ -168,12 +186,23 @@ function render() {
       row.forEach((v,c) => {
         const cell = document.createElement(r && c ? 'td' : 'th');
         cell.textContent = v || '·';
-        if (!v) cell.className = 'missing';
-        else if (r && c && Number(v) === grid.min) cell.className = 'minimum';
+        const classes = [];
+        if (!v) classes.push('missing');
+        else if (r && c) {
+          if (Number(v) === grid.min) classes.push('minimum');
+          if (limit !== null && Number(v) <= limit) {
+            classes.push('marked');
+            marked++;
+          }
+        }
+        cell.className = classes.join(' ');
         tr.append(cell);
       });
     });
     $('preview').append(table);
+    $('marked').hidden = limit === null;
+    $('markedLabel').textContent = 'At or below ' + limit + ' mm';
+    $('markedCount').textContent = marked;
   } catch (e) {
     $('status').className = 'error';
     $('status').textContent = e.message;
