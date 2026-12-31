@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const code = fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const html = fs.readFileSync('index.html','utf8');
+const code = html.split('<script>')[1].split('</script>')[0];
 let file;
 class Element {
   constructor(){this.children=[]}
@@ -41,6 +42,23 @@ for(const raw of ['-4','NaN','=1+1','7mm','4.2.3','1e6']){
 }
 
 const test = require('node:test');
+
+test('printing a tall preview releases both scroll limits and keeps the last row', () => {
+  const print = html.match(/@media\s+print\s*\{[\s\S]*?#preview\s*\{([^}]*)\}/);
+  assert.ok(print, 'expected a print override for #preview');
+  assert.match(print[1], /max-height\s*:\s*none/);
+  assert.match(print[1], /overflow\s*:\s*visible/);
+
+  get('cols').value = 8;
+  get('rows').value = 40;
+  get('order').value = 'rows';
+  get('data').value = Array.from({length:320}, (_, i) => (i + 1) + '.00').join(' ');
+  ctx.render();
+  const rows = get('preview').children[0].children[1].children;
+  assert.equal(rows.length, 40);
+  assert.equal(rows[39].children[0].textContent, 'R40');
+  assert.equal(rows[39].children[8].textContent, '320.00');
+});
 
 for (const [order, expected] of Object.entries({
   rows: ['1,,3', '4,5,6'],

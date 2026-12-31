@@ -42,6 +42,10 @@ Unfilled trailing cells stay blank. Invalid entries and overflow block export. T
 
 This tool only arranges readings. It does not determine acceptance, compliance or fitness for service.
 
+## Printing
+
+Use your browser's Print command to print the full preview without the input panel or buttons. The lowest readings are underlined even when background colours are off. For more than eight columns, readings and column labels turn sideways to keep long numbers together. Check the first and last row and column in print preview, especially on smaller paper.
+
 ## Development
 
 The application is self-contained. Run `node --test test.cjs` with Node 20+ for parsing, grid, validation and CSV regression checks. The tests use a small simulated document. For a browser check, load the example, verify 11 of 12 readings and confirm that R2/C3 is blank in the downloaded CSV.
